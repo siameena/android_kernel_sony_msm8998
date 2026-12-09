@@ -1335,6 +1335,15 @@ bypass_orig_flow:
 	return mnt;
 
  out_free:
+#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
+	/*
+	 * Unshared KSU clones reuse the source mount ID rather than
+	 * allocating one from mnt_id_ida. Keep the marker set on error
+	 * paths too, so mnt_free_id() does not free an ID it never owned.
+	 */
+	if (unlikely(is_mnt_ksu_unshared))
+		mnt->mnt.mnt_flags |= VFSMOUNT_MNT_FLAGS_KSU_UNSHARED_MNT;
+#endif
 	mnt_free_id(mnt);
 	free_vfsmnt(mnt);
 	return ERR_PTR(err);
