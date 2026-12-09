@@ -319,7 +319,7 @@ out_free_cache:
 }
 #endif // #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 
-static static struct mount *alloc_vfsmnt(const char *name)
+static struct mount *alloc_vfsmnt(const char *name)
 {
 	struct mount *mnt;
 #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
