@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: poplar-boot-${{ github.ref }}
+  group: poplar-boot-img
   cancel-in-progress: false
 
 jobs:
