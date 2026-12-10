@@ -105,9 +105,9 @@ jobs:
           grep -q 'SUSFS_IS_INODE_SUS_MAP(file_inode(vma->vm_file))' fs/proc/base.c
           grep -q 'SUSFS_IS_INODE_SUS_MAP' fs/proc/task_mmu.c
           test "$(grep -c 'susfs_is_hidden_map_vma(vma)' fs/proc/task_mmu.c)" -ge 4
-          grep -A12 'static int show_smap(' fs/proc/task_mmu.c | grep -q 'susfs_is_hidden_map_vma(vma)'
-          grep -A45 'static int show_smaps_rollup(' fs/proc/task_mmu.c | grep -q 'susfs_is_hidden_map_vma(vma)'
-          grep -A30 'static int show_numa_map(' fs/proc/task_mmu.c | grep -q 'susfs_is_hidden_map_vma(vma)'
+          grep -A12 'static int show_smap(' fs/proc/task_mmu.c | grep 'susfs_is_hidden_map_vma(vma)' >/dev/null
+          grep -A45 'static int show_smaps_rollup(' fs/proc/task_mmu.c | grep 'susfs_is_hidden_map_vma(vma)' >/dev/null
+          grep -A30 'static int show_numa_map(' fs/proc/task_mmu.c | grep 'susfs_is_hidden_map_vma(vma)' >/dev/null
           grep -q 'atomic_t filter_count;' include/linux/seccomp.h
           grep -q 'read_buf\[MAX_BUFFER_SIZE\].*____cacheline_aligned' drivers/misc/pn553.c
           grep -q 'write_buf\[MAX_BUFFER_SIZE\].*____cacheline_aligned' drivers/misc/pn553.c
