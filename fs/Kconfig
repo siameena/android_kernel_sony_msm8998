@@ -331,7 +331,7 @@ source "fs/unicode/Kconfig"
 
 menuconfig KSU_SUSFS
 	bool "KernelSU SUSFS support (v2.4.0)"
-	depends on KSU
+	depends on KSU=y
 	default y
 	help
 	  Enable SUSFS v2.4.0 integration for non-GKI kernels.
