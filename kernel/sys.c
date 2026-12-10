@@ -62,7 +62,7 @@
 #include <linux/rcupdate.h>
 #include <linux/uidgid.h>
 #include <linux/cred.h>
-#if defined(CONFIG_KSU_SYSCALL_TABLE_HOOK) && defined(CONFIG_KSU_SUSFS)
+#ifdef CONFIG_KSU_SUSFS
 #include <linux/susfs.h>
 #endif
 
@@ -697,10 +697,8 @@ long __sys_setresuid(uid_t ruid, uid_t euid, uid_t suid)
 		goto error;
 
 	retval = commit_creds(new);
-#if defined(CONFIG_KSU_SYSCALL_TABLE_HOOK) && defined(CONFIG_KSU_SUSFS)
-	/* The syscall-table backend has no setresuid tracepoint; update SUSFS
-	 * after credentials change so app-process flags use the real UID.
-	 */
+#ifdef CONFIG_KSU_SUSFS
+	/* Update SUSFS only after credentials change, using the committed real UID. */
 	if (!retval)
 		ksu_susfs_legacy_setresuid(current_uid().val);
 #endif
