@@ -90,6 +90,8 @@ jobs:
           grep -q 'CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS' kernel/kallsyms.c
           grep -q '!strncmp(iter->name, "ksu_", 4)' kernel/kallsyms.c
           grep -q 'CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y' arch/arm64/configs/sony/yoshino.config
+          grep -q 'depends on KSU=y' fs/Kconfig
+          ! grep -q 'strstr(iter->name, "ksu_")' kernel/kallsyms.c
           grep -q 'SUSFS_IS_INODE_SUS_MAP' fs/proc/base.c
           grep -q 'SUSFS_IS_INODE_SUS_MAP' fs/proc/task_mmu.c
           test -s arch/arm64/configs/vendor/msm8998-perf_defconfig
@@ -138,6 +140,8 @@ jobs:
           grep -qx 'CONFIG_KPROBE_EVENTS=y' "$OUT/.config"
           grep -qx 'CONFIG_NFC_PN553_DEVICES=m' "$OUT/.config"
           grep -qx 'CONFIG_NFC_CARILLON=m' "$OUT/.config"
+          grep -qx 'CONFIG_MODVERSIONS=y' "$OUT/.config"
+          grep -qx 'CONFIG_LOCALVERSION="-perf"' "$OUT/.config"
 
       - name: Compile kernel image and device tree
         shell: bash
@@ -201,6 +205,13 @@ jobs:
           grep -q 'boot magic: ANDROID!' "$RUNNER_TEMP/boot-info.txt"
           cmp out/arch/arm64/boot/Image.gz-dtb "$RUNNER_TEMP/boot-verify/kernel"
           sha256sum boot.img | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo ""
+            echo "Kernel source: $(git rev-parse HEAD)"
+            echo "KernelSU-Next source: $(git -C KernelSU-Next rev-parse HEAD)"
+            echo "Base boot image: h0353914-yoshino/lineage-24.0-20261209"
+            echo "Module compatibility: use only with the matching 2026-12-09 system/vendor build; PN553 and Carillon remain vendor modules."
+          } >> "$GITHUB_STEP_SUMMARY"
           ls -lh boot.img
 
       - name: Upload boot.img only
