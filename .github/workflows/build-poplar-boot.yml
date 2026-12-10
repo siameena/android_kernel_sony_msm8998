@@ -173,6 +173,7 @@ jobs:
 
           grep -qx 'CONFIG_KSU=y' "$OUT/.config"
           grep -qx 'CONFIG_KSU_SYSCALL_TABLE_HOOK=y' "$OUT/.config"
+          ! grep -qx 'CONFIG_KSU_KPROBES_HOOK=y' "$OUT/.config"
           grep -qx 'CONFIG_KSU_SUSFS=y' "$OUT/.config"
           for feature in \
             KSU_SUSFS_ENABLE_LOG \
