@@ -55,6 +55,9 @@ jobs:
           grep -q 'obj-$(CONFIG_KSU_SUSFS) += susfs.o' fs/Makefile
           grep -q 'struct work_struct susfs_extra_works;' fs/susfs.c
           grep -q 'INIT_WORK(&susfs_extra_works' fs/susfs.c
+          grep -q 'CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS' kernel/kallsyms.c
+          grep -q 'strstr(iter->name, "ksu_")' kernel/kallsyms.c
+          grep -q 'CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y' arch/arm64/configs/sony/yoshino.config
           grep -q 'SUSFS_IS_INODE_SUS_MAP' fs/proc/base.c
           grep -q 'SUSFS_IS_INODE_SUS_MAP' fs/proc/task_mmu.c
           test -s arch/arm64/configs/vendor/msm8998-perf_defconfig
