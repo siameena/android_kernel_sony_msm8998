@@ -31,6 +31,17 @@
 #include <asm/tlbflush.h>
 #include "internal.h"
 
+/* Keep all per-VMA proc views consistent for SUSFS-hidden mappings. */
+static inline bool susfs_is_hidden_map_vma(struct vm_area_struct *vma)
+{
+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
+	return vma->vm_file &&
+	       SUSFS_IS_INODE_SUS_MAP(file_inode(vma->vm_file));
+#else
+	return false;
+#endif
+}
+
 #define SEQ_PUT_DEC(str, val) \
 		seq_put_decimal_ull_width(m, str, (val) << (PAGE_SHIFT-10), 8)
 void task_mem(struct seq_file *m, struct mm_struct *mm)
@@ -394,10 +405,8 @@ show_map_vma(struct seq_file *m, struct vm_area_struct *vma)
 			srcu_read_unlock(&susfs_srcu_open_redirect, srcu_idx);
 		}
 #endif // #ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
-#ifdef CONFIG_KSU_SUSFS_SUS_MAP
-		if (SUSFS_IS_INODE_SUS_MAP(inode))
+if (susfs_is_hidden_map_vma(vma))
 			return;
-#endif // #ifdef CONFIG_KSU_SUSFS_SUS_MAP
 		dev = inode->i_sb->s_dev;
 		ino = inode->i_ino;
 		pgoff = ((loff_t)vma->vm_pgoff) << PAGE_SHIFT;
@@ -886,6 +895,11 @@ static int show_smap(struct seq_file *m, void *v)
 	struct vm_area_struct *vma = v;
 	struct mem_size_stats mss;
 
+	if (susfs_is_hidden_map_vma(vma)) {
+		m_cache_vma(m, vma);
+		return 0;
+	}
+
 	memset(&mss, 0, sizeof(mss));
 
 	smap_gather_stats(vma, &mss);
@@ -921,7 +935,9 @@ static int show_smaps_rollup(struct seq_file *m, void *v)
 	struct mem_size_stats mss;
 	struct mm_struct *mm;
 	struct vm_area_struct *vma;
+	unsigned long first_vma_start = 0;
 	unsigned long last_vma_end = 0;
+	bool has_visible_vma = false;
 	int ret = 0;
 
 	priv->task = get_proc_task(priv->inode);
@@ -943,11 +959,17 @@ static int show_smaps_rollup(struct seq_file *m, void *v)
 	hold_task_mempolicy(priv);
 
 	for (vma = priv->mm->mmap; vma; vma = vma->vm_next) {
+		if (susfs_is_hidden_map_vma(vma))
+			continue;
+		if (!has_visible_vma) {
+			first_vma_start = vma->vm_start;
+			has_visible_vma = true;
+		}
 		smap_gather_stats(vma, &mss);
 		last_vma_end = vma->vm_end;
 	}
 
-	show_vma_header_prefix(m, priv->mm->mmap ? priv->mm->mmap->vm_start : 0,
+	show_vma_header_prefix(m, has_visible_vma ? first_vma_start : 0,
 			       last_vma_end, 0, 0, 0, 0);
 	seq_pad(m, ' ');
 	seq_puts(m, "[rollup]\n");
@@ -2267,6 +2289,11 @@ static int show_numa_map(struct seq_file *m, void *v)
 
 	if (!mm)
 		return 0;
+
+	if (susfs_is_hidden_map_vma(vma)) {
+		m_cache_vma(m, vma);
+		return 0;
+	}
 
 	/* Ensure we start with an empty set of numa_maps statistics. */
 	memset(md, 0, sizeof(*md));
