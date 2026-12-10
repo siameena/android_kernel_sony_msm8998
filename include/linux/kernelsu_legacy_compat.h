@@ -2,6 +2,12 @@
 #ifndef _LINUX_KERNELSU_LEGACY_COMPAT_H
 #define _LINUX_KERNELSU_LEGACY_COMPAT_H
 
+/*
+ * KernelSU-Next backports use notrace in some uaccess declarations.
+ * Make the compiler attributes available before those headers are parsed.
+ */
+#include <linux/compiler.h>
+
 #ifndef __nocfi
 #define __nocfi
 #endif
