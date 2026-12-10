@@ -12,6 +12,7 @@ concurrency:
 
 jobs:
   build-boot:
+    if: github.ref == 'refs/heads/lineage-24.0_ksu_susfs-v2.4.0'
     name: Build only boot.img for Xperia XZ1 Poplar
     runs-on: ubuntu-22.04
     timeout-minutes: 240
