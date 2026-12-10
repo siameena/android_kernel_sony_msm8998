@@ -30,8 +30,8 @@ jobs:
         run: |
           set -euo pipefail
           git -C KernelSU-Next fetch --no-tags origin legacy-susfs-v2.4.0
-          git -C KernelSU-Next checkout --detach 3982e1531e53355b03d38796c99be200f8adc981
-          test "$(git -C KernelSU-Next rev-parse HEAD)" = "3982e1531e53355b03d38796c99be200f8adc981"
+          git -C KernelSU-Next checkout --detach 738acd012cb3f5667da26481866b70296643f6d8
+          test "$(git -C KernelSU-Next rev-parse HEAD)" = "738acd012cb3f5667da26481866b70296643f6d8"
 
       - name: Install build dependencies
         run: |
@@ -56,14 +56,15 @@ jobs:
           grep -q 'compat/susfs_legacy.h' KernelSU-Next/kernel/supercall/supercall.c
           grep -q 'static inline void ksu_susfs_legacy_post_fs_data(void) {}' KernelSU-Next/kernel/compat/susfs_legacy.h
           grep -q 'ksu_susfs_legacy_post_fs_data();' KernelSU-Next/kernel/supercall/dispatch.c
-          grep -q 'hook/setuid_hook.h' KernelSU-Next/kernel/hook/syscall_table_hook.c
-          grep -q 'static long ksu_sth_setresuid' KernelSU-Next/kernel/hook/syscall_table_hook.c
-          grep -q 'ksu_handle_setresuid(current_uid().val, ruid);' KernelSU-Next/kernel/hook/syscall_table_hook.c
-          grep -q '{ __NR_setresuid, ksu_sth_setresuid }' KernelSU-Next/kernel/hook/syscall_table_hook.c
+          # UID transitions must be handled once by the LSM hook, not again by the syscall-table wrapper.
+          ! grep -q 'ksu_sth_setresuid' KernelSU-Next/kernel/hook/syscall_table_hook.c
+          ! grep -q 'ksu_handle_setresuid' KernelSU-Next/kernel/hook/syscall_table_hook.c
+          grep -q '#ifndef KSU_KPROBES_HOOK' KernelSU-Next/kernel/hook/lsm_hooks.c
+          grep -q 'return ksu_handle_setresuid(old->uid.val, new_uid.val);' KernelSU-Next/kernel/hook/lsm_hooks.c
+          grep -q 'LSM_HOOK_INIT(task_fix_setuid, ksu_task_fix_setuid)' KernelSU-Next/kernel/hook/lsm_hooks.c
           grep -q 'ifeq ($(CONFIG_KSU_SYSCALL_TABLE_HOOK), y)' KernelSU-Next/kernel/Kbuild
           grep -q 'ccflags-y += -DKSU_SYSCALL_TABLE_HOOK' KernelSU-Next/kernel/Kbuild
           grep -q 'kernelsu-objs += hook/syscall_table_hook.o' KernelSU-Next/kernel/Kbuild
-          grep -q 'return ksu_sth_call_orig(__NR_setresuid, regs);' KernelSU-Next/kernel/hook/syscall_table_hook.c
           ! grep -q 'ksu_susfs_legacy_setresuid(new_uid);' KernelSU-Next/kernel/hook/setuid_hook.c
           grep -q 'void ksu_susfs_legacy_setresuid(unsigned int new_uid);' include/linux/susfs.h
           grep -Fq '#ifdef CONFIG_KSU_SUSFS' kernel/sys.c
