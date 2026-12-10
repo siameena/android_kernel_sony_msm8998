@@ -645,7 +645,7 @@ static int s_show(struct seq_file *m, void *p)
 
 #ifdef CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
 	/* Hide KernelSU and SUSFS implementation symbols from /proc/kallsyms. */
-	if (strstr(iter->name, "ksu_") ||
+	if (!strncmp(iter->name, "ksu_", 4) ||
 	    !strncmp(iter->name, "susfs_", 6) ||
 	    !strncmp(iter->name, "ksud", 4))
 		return 0;
