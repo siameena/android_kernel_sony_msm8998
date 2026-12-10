@@ -60,6 +60,9 @@ jobs:
           grep -q 'static long ksu_sth_setresuid' KernelSU-Next/kernel/hook/syscall_table_hook.c
           grep -q 'ksu_handle_setresuid(current_uid().val, ruid);' KernelSU-Next/kernel/hook/syscall_table_hook.c
           grep -q '{ __NR_setresuid, ksu_sth_setresuid }' KernelSU-Next/kernel/hook/syscall_table_hook.c
+          grep -q 'ifeq ($(CONFIG_KSU_SYSCALL_TABLE_HOOK), y)' KernelSU-Next/kernel/Kbuild
+          grep -q 'ccflags-y += -DKSU_SYSCALL_TABLE_HOOK' KernelSU-Next/kernel/Kbuild
+          grep -q 'kernelsu-objs += hook/syscall_table_hook.o' KernelSU-Next/kernel/Kbuild
           grep -q 'return ksu_sth_call_orig(__NR_setresuid, regs);' KernelSU-Next/kernel/hook/syscall_table_hook.c
           ! grep -q 'ksu_susfs_legacy_setresuid(new_uid);' KernelSU-Next/kernel/hook/setuid_hook.c
           grep -q 'void ksu_susfs_legacy_setresuid(unsigned int new_uid);' include/linux/susfs.h
