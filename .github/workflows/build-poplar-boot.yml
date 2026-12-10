@@ -1,4 +1,4 @@
-name: Build Poplar boot.img (KernelSU-Next + SUSFS 2.4.0)
+name: Build Poplar boot.img (KernelSU-Next KPROBES + SUSFS 2.4.0)
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build-boot:
-    if: github.ref == 'refs/heads/lineage-24.0_ksu_susfs-v2.4.0'
+    if: github.ref == 'refs/heads/lineage-24.0_ksu_susfs-v2.4.0-kprobes'
     name: Build only boot.img for Xperia XZ1 Poplar
     runs-on: ubuntu-22.04
     timeout-minutes: 240
@@ -56,15 +56,18 @@ jobs:
           grep -q 'compat/susfs_legacy.h' KernelSU-Next/kernel/supercall/supercall.c
           grep -q 'static inline void ksu_susfs_legacy_post_fs_data(void) {}' KernelSU-Next/kernel/compat/susfs_legacy.h
           grep -q 'ksu_susfs_legacy_post_fs_data();' KernelSU-Next/kernel/supercall/dispatch.c
-          # UID transitions must be handled once by the LSM hook, not again by the syscall-table wrapper.
+          # KPROBES mode handles setresuid once through the syscall-entry tracepoint.
+          grep -q 'config KSU_KPROBES_HOOK' KernelSU-Next/kernel/Kconfig
+          grep -q 'depends on KRETPROBES && KPROBES && HAVE_SYSCALL_TRACEPOINTS' KernelSU-Next/kernel/Kconfig
+          grep -q 'ifeq ($(CONFIG_KSU_KPROBES_HOOK), y)' KernelSU-Next/kernel/Kbuild
+          grep -q 'ccflags-y += -DKSU_KPROBES_HOOK' KernelSU-Next/kernel/Kbuild
+          grep -q 'register_trace_prio_sys_enter(ksu_sys_enter_handler' KernelSU-Next/kernel/hook/hook_manager.c
+          test "$(grep -c 'ksu_handle_setresuid(current_uid().val, ruid);' KernelSU-Next/kernel/hook/hook_manager.c)" -eq 1
+          # The LSM setuid hook is compiled out in KPROBES mode; keep the alternative syscall-table path free of a duplicate handler.
+          grep -q '#ifndef KSU_KPROBES_HOOK' KernelSU-Next/kernel/hook/lsm_hooks.c
+          grep -q 'LSM_HOOK_INIT(task_fix_setuid, ksu_task_fix_setuid)' KernelSU-Next/kernel/hook/lsm_hooks.c
           ! grep -q 'ksu_sth_setresuid' KernelSU-Next/kernel/hook/syscall_table_hook.c
           ! grep -q 'ksu_handle_setresuid' KernelSU-Next/kernel/hook/syscall_table_hook.c
-          grep -q '#ifndef KSU_KPROBES_HOOK' KernelSU-Next/kernel/hook/lsm_hooks.c
-          grep -q 'return ksu_handle_setresuid(old->uid.val, new_uid.val);' KernelSU-Next/kernel/hook/lsm_hooks.c
-          grep -q 'LSM_HOOK_INIT(task_fix_setuid, ksu_task_fix_setuid)' KernelSU-Next/kernel/hook/lsm_hooks.c
-          grep -q 'ifeq ($(CONFIG_KSU_SYSCALL_TABLE_HOOK), y)' KernelSU-Next/kernel/Kbuild
-          grep -q 'ccflags-y += -DKSU_SYSCALL_TABLE_HOOK' KernelSU-Next/kernel/Kbuild
-          grep -q 'kernelsu-objs += hook/syscall_table_hook.o' KernelSU-Next/kernel/Kbuild
           ! grep -q 'ksu_susfs_legacy_setresuid(new_uid);' KernelSU-Next/kernel/hook/setuid_hook.c
           grep -q 'void ksu_susfs_legacy_setresuid(unsigned int new_uid);' include/linux/susfs.h
           grep -Fq '#ifdef CONFIG_KSU_SUSFS' kernel/sys.c
@@ -188,15 +191,15 @@ jobs:
           make O="$OUT" olddefconfig
 
           echo "===== Required configuration ====="
-          grep -E '^(CONFIG_(LTO_CLANG|THINLTO|CFI_CLANG|KSU|KSU_SYSCALL_TABLE_HOOK|KSU_SUSFS|KPROBES|KPROBE_EVENTS|NFC_PN553_DEVICES|NFC_CARILLON)=|# CONFIG_KSU_MANUAL_HOOK)' "$OUT/.config" || true
+          grep -E '^(CONFIG_(LTO_CLANG|THINLTO|CFI_CLANG|KSU|KSU_KPROBES_HOOK|KSU_SYSCALL_TABLE_HOOK|KSU_SUSFS|KPROBES|KPROBE_EVENTS|KRETPROBES|NFC_PN553_DEVICES|NFC_CARILLON)=|# CONFIG_KSU_MANUAL_HOOK)' "$OUT/.config" || true
 
           # Require ThinLTO and CFI: keep LTO/CFI semantics but reduce peak link memory.
           grep -qx 'CONFIG_LTO_CLANG=y' "$OUT/.config"
           grep -qx 'CONFIG_THINLTO=y' "$OUT/.config"
           grep -qx 'CONFIG_CFI_CLANG=y' "$OUT/.config"
           grep -qx 'CONFIG_KSU=y' "$OUT/.config"
-          grep -qx 'CONFIG_KSU_SYSCALL_TABLE_HOOK=y' "$OUT/.config"
-          ! grep -qx 'CONFIG_KSU_KPROBES_HOOK=y' "$OUT/.config"
+          grep -qx 'CONFIG_KSU_KPROBES_HOOK=y' "$OUT/.config"
+          ! grep -qx 'CONFIG_KSU_SYSCALL_TABLE_HOOK=y' "$OUT/.config"
           grep -qx 'CONFIG_KSU_SUSFS=y' "$OUT/.config"
           for feature in \
             KSU_SUSFS_ENABLE_LOG \
@@ -213,6 +216,7 @@ jobs:
           grep -qx 'CONFIG_KSU_SUSFS_SUS_MAP=y' "$OUT/.config"
           grep -qx 'CONFIG_KPROBES=y' "$OUT/.config"
           grep -qx 'CONFIG_KPROBE_EVENTS=y' "$OUT/.config"
+          grep -qx 'CONFIG_KRETPROBES=y' "$OUT/.config"
           grep -qx 'CONFIG_NFC_PN553_DEVICES=m' "$OUT/.config"
           grep -qx 'CONFIG_NFC_CARILLON=m' "$OUT/.config"
           grep -qx 'CONFIG_MODVERSIONS=y' "$OUT/.config"
