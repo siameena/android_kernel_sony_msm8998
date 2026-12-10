@@ -30,8 +30,8 @@ jobs:
         run: |
           set -euo pipefail
           git -C KernelSU-Next fetch --no-tags origin legacy-susfs-v2.4.0
-          git -C KernelSU-Next checkout --detach 8a4dd117217d8033b9563443652802e18bb25818
-          test "$(git -C KernelSU-Next rev-parse HEAD)" = "8a4dd117217d8033b9563443652802e18bb25818"
+          git -C KernelSU-Next checkout --detach b9750754929cc37e203c670ad5e1152c20602699
+          test "$(git -C KernelSU-Next rev-parse HEAD)" = "b9750754929cc37e203c670ad5e1152c20602699"
 
       - name: Install build dependencies
         run: |
@@ -55,6 +55,9 @@ jobs:
           grep -q 'compat/susfs_legacy.h' KernelSU-Next/kernel/supercall/dispatch.c
           grep -q 'compat/susfs_legacy.h' KernelSU-Next/kernel/supercall/supercall.c
           grep -q 'compat/susfs_legacy.h' KernelSU-Next/kernel/hook/setuid_hook.c
+          grep -q 'static inline void ksu_susfs_legacy_post_fs_data(void) {}' KernelSU-Next/kernel/compat/susfs_legacy.h
+          grep -q 'ksu_susfs_legacy_post_fs_data();' KernelSU-Next/kernel/supercall/dispatch.c
+          grep -q 'ksu_susfs_legacy_setresuid(new_uid);' KernelSU-Next/kernel/hook/setuid_hook.c
           ! grep -q 'ksu_susfs_handle_legacy_reboot' KernelSU-Next/kernel/supercall/internal.h
           grep -q 'ksu_susfs_handle_legacy_reboot' KernelSU-Next/kernel/supercall/supercall.c
           grep -q 'compat/susfs_legacy.o' KernelSU-Next/kernel/Kbuild
