@@ -49,6 +49,7 @@ jobs:
           grep -q 'ccflags-y += -include $(srctree)/include/linux/kernelsu_legacy_compat.h' KernelSU-Next/kernel/Kbuild
           grep -q 'subdir-ccflags-y += -include $(srctree)/include/linux/kernelsu_legacy_compat.h' KernelSU-Next/kernel/Kbuild
           grep -q 'ksu_sth_reboot' KernelSU-Next/kernel/hook/syscall_table_hook.c
+          grep -q 'return ksu_handle_sys_reboot' KernelSU-Next/kernel/hook/syscall_table_hook.c
           test -s fs/susfs.c
           grep -q 'obj-$(CONFIG_KSU_SUSFS) += susfs.o' fs/Makefile
           grep -q 'struct work_struct susfs_extra_works;' fs/susfs.c
