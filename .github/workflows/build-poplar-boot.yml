@@ -203,10 +203,10 @@ jobs:
         run: |
           set -euo pipefail
           OUT="$GITHUB_WORKSPACE/out"
-          make O="$OUT" ARCH=arm64 \\
-            CROSS_COMPILE=aarch64-linux-gnu- \\
-            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \\
-            LLVM=1 \\
+          make O="$OUT" ARCH=arm64 \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            LLVM=1 \
             headers_install INSTALL_HDR_PATH="$OUT/usr"
           test -s "$OUT/usr/include/linux/unistd.h"
 
