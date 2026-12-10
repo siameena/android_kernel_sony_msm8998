@@ -256,7 +256,7 @@ void susfs_show_version(void __user **user_info);
 void susfs_start_sdcard_monitor_fn(void);
 
 #ifdef CONFIG_KSU_SUSFS
-/* Called after __sys_setresuid commits credentials in syscall-table hook mode. */
+/* Called after __sys_setresuid successfully commits credentials. */
 void ksu_susfs_legacy_setresuid(unsigned int new_uid);
 #endif
 
