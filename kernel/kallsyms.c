@@ -24,6 +24,7 @@
 #include <linux/filter.h>
 #include <linux/ftrace.h>
 #include <linux/compiler.h>
+#include <linux/string.h>
 
 /*
  * These will be re-linked against their real values
@@ -641,6 +642,14 @@ static int s_show(struct seq_file *m, void *p)
 	/* Some debugging symbols have no name.  Ignore them. */
 	if (!iter->name[0])
 		return 0;
+
+#ifdef CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
+	/* Hide KernelSU and SUSFS implementation symbols from /proc/kallsyms. */
+	if (!strncmp(iter->name, "ksu_", 4) ||
+	    !strncmp(iter->name, "susfs_", 6) ||
+	    !strncmp(iter->name, "ksud", 4))
+		return 0;
+#endif
 
 	value = iter->show_value ? (void *)iter->value : NULL;
 
