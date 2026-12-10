@@ -104,6 +104,7 @@ jobs:
           grep -q 'goto out_unlock' fs/proc/base.c
           grep -q 'SUSFS_IS_INODE_SUS_MAP(file_inode(vma->vm_file))' fs/proc/base.c
           grep -q 'SUSFS_IS_INODE_SUS_MAP' fs/proc/task_mmu.c
+          test "$(grep -c 'susfs_is_hidden_map_vma(vma)' fs/proc/task_mmu.c)" -ge 4
           test -s arch/arm64/configs/vendor/msm8998-perf_defconfig
           test -s arch/arm64/configs/sony/yoshino.config
           test -s arch/arm64/configs/sony/poplar.config
@@ -144,8 +145,7 @@ jobs:
             KSU_SUSFS_PRIORITY_UID_FILTER; do
             grep -qx "CONFIG_${feature}=y" "$OUT/.config"
           done
-          # SUS_MAP remains disabled until its procfs behavior is independently validated on 4.19.
-          grep -qx '# CONFIG_KSU_SUSFS_SUS_MAP is not set' "$OUT/.config"
+          grep -qx 'CONFIG_KSU_SUSFS_SUS_MAP=y' "$OUT/.config"
           grep -qx 'CONFIG_KPROBES=y' "$OUT/.config"
           grep -qx 'CONFIG_KPROBE_EVENTS=y' "$OUT/.config"
           grep -qx 'CONFIG_NFC_PN553_DEVICES=m' "$OUT/.config"
