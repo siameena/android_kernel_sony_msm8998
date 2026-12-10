@@ -2,13 +2,6 @@
 #ifndef __LINUX_UACCESS_H__
 #define __LINUX_UACCESS_H__
 
-/*
- * This header declares nofault helpers using compiler attributes such as
- * notrace. Include their definitions explicitly instead of relying on
- * indirect inclusion through architecture or scheduler headers.
- */
-#include <linux/compiler.h>
-
 #include <linux/sched.h>
 #include <linux/thread_info.h>
 #include <linux/kasan-checks.h>
@@ -19,15 +12,6 @@
 #define uaccess_kernel() segment_eq(get_fs(), KERNEL_DS)
 
 #include <asm/uaccess.h>
-
-/*
- * Some legacy compiler-header include paths reach these declarations before
- * the notrace attribute macro is visible. Keep the standard kernel attribute
- * as a local fallback; compiler_types.h may provide a toolchain-specific form.
- */
-#ifndef notrace
-#define notrace __attribute__((no_instrument_function))
-#endif
 
 /*
  * Architectures should provide two primitives (raw_copy_{to,from}_user())
