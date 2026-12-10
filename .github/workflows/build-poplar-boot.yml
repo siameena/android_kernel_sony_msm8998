@@ -25,6 +25,14 @@ jobs:
           fetch-depth: 1
           submodules: recursive
 
+      - name: Pin the reviewed KernelSU-Next SUSFS compatibility adapter
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C KernelSU-Next fetch --no-tags origin legacy-susfs-v2.4.0
+          git -C KernelSU-Next checkout --detach e59e3491963f38c7a0ecc2a69ff1891c771d8a49
+          test "$(git -C KernelSU-Next rev-parse HEAD)" = "e59e3491963f38c7a0ecc2a69ff1891c771d8a49"
+
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -71,8 +79,15 @@ jobs:
           grep -q 'susfs_spoof_cmdline_or_bootconfig(m)' fs/proc/cmdline.c
           grep -q 'susfs_is_priority_uid_filtered' kernel/sys.c
           grep -q 'susfs_is_avc_log_spoofing_enabled' security/selinux/avc.c
+          grep -q 'susfs_ksu_sid && susfs_priv_app_sid' security/selinux/avc.c
+          grep -q 'u32 susfs_ksu_sid' KernelSU-Next/kernel/selinux/selinux.c
+          grep -q 'u32 susfs_priv_app_sid' KernelSU-Next/kernel/selinux/selinux.c
+          grep -q 'security_secctx_to_secid(PRIV_APP_CONTEXT' KernelSU-Next/kernel/selinux/selinux.c
+          grep -q 'susfs_ksu_sid = cached_su_sid' KernelSU-Next/kernel/selinux/selinux.c
+          grep -q 'cache_sid();' KernelSU-Next/kernel/compat/susfs_legacy.c
+          grep -q 'cache_sid();' KernelSU-Next/kernel/selinux/rules.c
           grep -q 'CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS' kernel/kallsyms.c
-          grep -q 'strstr(iter->name, "ksu_")' kernel/kallsyms.c
+          grep -q '!strncmp(iter->name, "ksu_", 4)' kernel/kallsyms.c
           grep -q 'CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y' arch/arm64/configs/sony/yoshino.config
           grep -q 'SUSFS_IS_INODE_SUS_MAP' fs/proc/base.c
           grep -q 'SUSFS_IS_INODE_SUS_MAP' fs/proc/task_mmu.c
@@ -116,7 +131,7 @@ jobs:
             KSU_SUSFS_PRIORITY_UID_FILTER; do
             grep -qx "CONFIG_${feature}=y" "$OUT/.config"
           done
-          # SUS_MAP is adapted but intentionally remains disabled until device validation.
+          # SUS_MAP remains disabled until its procfs behavior is independently validated on 4.19.
           grep -qx '# CONFIG_KSU_SUSFS_SUS_MAP is not set' "$OUT/.config"
           grep -qx 'CONFIG_KPROBES=y' "$OUT/.config"
           grep -qx 'CONFIG_KPROBE_EVENTS=y' "$OUT/.config"
