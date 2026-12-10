@@ -21,6 +21,15 @@
 #include <asm/uaccess.h>
 
 /*
+ * Some legacy compiler-header include paths reach these declarations before
+ * the notrace attribute macro is visible. Keep the standard kernel attribute
+ * as a local fallback; compiler_types.h may provide a toolchain-specific form.
+ */
+#ifndef notrace
+#define notrace __attribute__((no_instrument_function))
+#endif
+
+/*
  * Architectures should provide two primitives (raw_copy_{to,from}_user())
  * and get rid of their private instances of copy_{to,from}_user() and
  * __copy_{to,from}_user{,_inatomic}().
