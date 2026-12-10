@@ -134,6 +134,9 @@ jobs:
           grep -q 'SUSFS_IS_INODE_SUS_MAP' fs/proc/base.c
           grep -q 'goto out_unlock' fs/proc/base.c
           grep -q 'SUSFS_IS_INODE_SUS_MAP(file_inode(vma->vm_file))' fs/proc/base.c
+          # fsnotify.h already includes fs/mount.h; do not include its unguarded header twice.
+          ! grep -q '^#include "../mount.h"' fs/notify/fdinfo.c
+          grep -q '^#include "fsnotify.h"' fs/notify/fdinfo.c
           grep -q 'SUSFS_IS_INODE_SUS_MAP' fs/proc/task_mmu.c
           test "$(grep -c 'susfs_is_hidden_map_vma(vma)' fs/proc/task_mmu.c)" -ge 4
           grep -A12 'static int show_smap(' fs/proc/task_mmu.c | grep 'susfs_is_hidden_map_vma(vma)' >/dev/null
