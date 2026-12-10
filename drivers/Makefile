@@ -195,6 +195,3 @@ obj-$(CONFIG_GNSS)		+= gnss/
 obj-$(CONFIG_SENSORS_SSC)	+= sensors/
 obj-$(CONFIG_KSU) += kernelsu/
 
-ifeq ($(CONFIG_KSU),y)
-subdir-ccflags-y += -include $(srctree)/include/linux/kernelsu_legacy_compat.h
-endif
