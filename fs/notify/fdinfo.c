@@ -15,6 +15,9 @@
 #include <linux/exportfs.h>
 #ifdef CONFIG_KSU_SUSFS
 #include <linux/susfs_def.h>
+#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
+#include "../mount.h"
+#endif
 #endif // #ifdef CONFIG_KSU_SUSFS
 
 #include "inotify/inotify.h"
