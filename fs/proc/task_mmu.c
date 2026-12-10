@@ -1370,8 +1370,16 @@ static int pagemap_pte_hole(unsigned long start, unsigned long end,
 			break;
 
 		/* Addresses in the VMA. */
+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
+		/* A hidden mapping must not leak soft-dirty/present metadata. */
+		if (!(vma->vm_file &&
+		      SUSFS_IS_INODE_SUS_MAP(file_inode(vma->vm_file))) &&
+		    (vma->vm_flags & VM_SOFTDIRTY))
+			pme = make_pme(0, PM_SOFT_DIRTY);
+#else
 		if (vma->vm_flags & VM_SOFTDIRTY)
 			pme = make_pme(0, PM_SOFT_DIRTY);
+#endif
 		for (; addr < min(end, vma->vm_end); addr += PAGE_SIZE) {
 			err = add_to_pagemap(addr, &pme, pm);
 			if (err)
@@ -1429,6 +1437,25 @@ static int pagemap_pmd_range(pmd_t *pmdp, unsigned long addr, unsigned long end,
 	spinlock_t *ptl;
 	pte_t *pte, *orig_pte;
 	int err = 0;
+
+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
+	/*
+	 * Keep the pagemap file offsets stable, but return empty entries for
+	 * SUSFS-hidden file mappings. This prevents pagemap from disclosing
+	 * presence, swap state, soft-dirty state or PFNs for those VMAs.
+	 */
+	if (vma && vma->vm_file &&
+	    SUSFS_IS_INODE_SUS_MAP(file_inode(vma->vm_file))) {
+		pagemap_entry_t pme = make_pme(0, 0);
+
+		for (; addr < end; addr += PAGE_SIZE) {
+			err = add_to_pagemap(addr, &pme, pm);
+			if (err)
+				return err;
+		}
+		return 0;
+	}
+#endif // #ifdef CONFIG_KSU_SUSFS_SUS_MAP
 
 #ifdef CONFIG_TRANSPARENT_HUGEPAGE
 	ptl = pmd_trans_huge_lock(pmdp, vma);
@@ -1524,6 +1551,21 @@ static int pagemap_hugetlb_range(pte_t *ptep, unsigned long hmask,
 	u64 flags = 0, frame = 0;
 	int err = 0;
 	pte_t pte;
+
+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
+	if (vma && vma->vm_file &&
+	    SUSFS_IS_INODE_SUS_MAP(file_inode(vma->vm_file))) {
+		pagemap_entry_t pme = make_pme(0, 0);
+
+		for (; addr != end; addr += PAGE_SIZE) {
+			err = add_to_pagemap(addr, &pme, pm);
+			if (err)
+				return err;
+		}
+		cond_resched();
+		return 0;
+	}
+#endif // #ifdef CONFIG_KSU_SUSFS_SUS_MAP
 
 	if (vma->vm_flags & VM_SOFTDIRTY)
 		flags |= PM_SOFT_DIRTY;
