@@ -374,8 +374,8 @@ config KSU_SUSFS_SUS_MAP
 	bool "Hide mapped files in /proc maps"
 	default n
 	help
-	  Disabled until the Linux 4.19 msm8998 pagemap integration is
-	  independently adapted and verified.
+	  Hide SUSFS-marked file mappings from /proc maps, smaps, numa_maps,
+	  map_files and pagemap on the Linux 4.19 msm8998 kernel.
 
 config KSU_SUSFS_PRIORITY_UID_FILTER
 	bool "Priority UID filter"
