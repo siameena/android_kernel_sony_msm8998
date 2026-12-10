@@ -172,6 +172,8 @@ jobs:
           grep -qx 'CONFIG_NFC_PN553_DEVICES=m' "$OUT/.config"
           grep -qx 'CONFIG_NFC_CARILLON=m' "$OUT/.config"
           grep -qx 'CONFIG_MODVERSIONS=y' "$OUT/.config"
+          grep -qx 'CONFIG_KALLSYMS=y' "$OUT/.config"
+          grep -qx 'CONFIG_KALLSYMS_ALL=y' "$OUT/.config"
           grep -qx 'CONFIG_LOCALVERSION="-perf"' "$OUT/.config"
 
       - name: Compile kernel image and device tree
