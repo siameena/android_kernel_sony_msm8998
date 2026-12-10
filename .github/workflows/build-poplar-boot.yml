@@ -135,6 +135,8 @@ jobs:
           test -s arch/arm64/configs/vendor/msm8998-perf_defconfig
           test -s arch/arm64/configs/sony/yoshino.config
           test -s arch/arm64/configs/sony/poplar.config
+          grep -Fq 'dtb-$(CONFIG_MACH_SONY_POPLAR) += msm8998-v2.1-yoshino-poplar_generic.dtb' arch/arm64/boot/dts/vendor/qcom/Makefile
+          grep -Fq 'Image.gz-dtb: vmlinux scripts dtbs Image.gz' arch/arm64/Makefile
 
       - name: Configure the Poplar kernel
         shell: bash
@@ -181,6 +183,7 @@ jobs:
           grep -qx 'CONFIG_KALLSYMS=y' "$OUT/.config"
           grep -qx 'CONFIG_KALLSYMS_ALL=y' "$OUT/.config"
           grep -qx 'CONFIG_LOCALVERSION="-perf"' "$OUT/.config"
+          grep -qx 'CONFIG_MACH_SONY_POPLAR=y' "$OUT/.config"
 
       - name: Install kernel UAPI headers for KernelSU preinit
         shell: bash
