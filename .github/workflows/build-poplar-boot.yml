@@ -53,6 +53,8 @@ jobs:
           grep -q 'obj-$(CONFIG_KSU_SUSFS) += susfs.o' fs/Makefile
           grep -q 'struct work_struct susfs_extra_works;' fs/susfs.c
           grep -q 'INIT_WORK(&susfs_extra_works' fs/susfs.c
+          grep -q 'SUSFS_IS_INODE_SUS_MAP' fs/proc/base.c
+          grep -q 'SUSFS_IS_INODE_SUS_MAP' fs/proc/task_mmu.c
           test -s arch/arm64/configs/vendor/msm8998-perf_defconfig
           test -s arch/arm64/configs/sony/yoshino.config
           test -s arch/arm64/configs/sony/poplar.config
@@ -81,6 +83,8 @@ jobs:
           grep -qx 'CONFIG_KSU=y' "$OUT/.config"
           grep -qx 'CONFIG_KSU_SYSCALL_TABLE_HOOK=y' "$OUT/.config"
           grep -qx 'CONFIG_KSU_SUSFS=y' "$OUT/.config"
+          # SUS_MAP is adapted but intentionally remains disabled until device validation.
+          grep -qx '# CONFIG_KSU_SUSFS_SUS_MAP is not set' "$OUT/.config"
           grep -qx 'CONFIG_KPROBES=y' "$OUT/.config"
           grep -qx 'CONFIG_KPROBE_EVENTS=y' "$OUT/.config"
           grep -qx 'CONFIG_NFC_PN553_DEVICES=m' "$OUT/.config"
