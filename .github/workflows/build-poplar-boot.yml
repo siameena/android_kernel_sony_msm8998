@@ -172,8 +172,12 @@ jobs:
           make O="$OUT" olddefconfig
 
           echo "===== Required configuration ====="
-          grep -E '^(CONFIG_(KSU|KSU_SYSCALL_TABLE_HOOK|KSU_SUSFS|KPROBES|KPROBE_EVENTS|NFC_PN553_DEVICES|NFC_CARILLON)=|# CONFIG_KSU_MANUAL_HOOK)' "$OUT/.config" || true
+          grep -E '^(CONFIG_(LTO_CLANG|THINLTO|CFI_CLANG|KSU|KSU_SYSCALL_TABLE_HOOK|KSU_SUSFS|KPROBES|KPROBE_EVENTS|NFC_PN553_DEVICES|NFC_CARILLON)=|# CONFIG_KSU_MANUAL_HOOK)' "$OUT/.config" || true
 
+          # Require ThinLTO and CFI: keep LTO/CFI semantics but reduce peak link memory.
+          grep -qx 'CONFIG_LTO_CLANG=y' "$OUT/.config"
+          grep -qx 'CONFIG_THINLTO=y' "$OUT/.config"
+          grep -qx 'CONFIG_CFI_CLANG=y' "$OUT/.config"
           grep -qx 'CONFIG_KSU=y' "$OUT/.config"
           grep -qx 'CONFIG_KSU_SYSCALL_TABLE_HOOK=y' "$OUT/.config"
           ! grep -qx 'CONFIG_KSU_KPROBES_HOOK=y' "$OUT/.config"
@@ -213,7 +217,7 @@ jobs:
             headers_install INSTALL_HDR_PATH="$OUT/usr"
           test -s "$OUT/usr/include/linux/unistd.h"
 
-      - name: Prepare memory for full Clang LTO
+      - name: Prepare memory for Clang ThinLTO
         shell: bash
         run: |
           set -euo pipefail
@@ -223,8 +227,8 @@ jobs:
           echo "===== Runner disk ====="
           df -h "$RUNNER_TEMP"
 
-          # Full Clang LTO can require substantial peak memory while lld links vmlinux.o.
-          # Keep the upstream full-LTO/CFI configuration unchanged. Add temporary swap
+          # ThinLTO lowers peak memory during the lld link of vmlinux.o.
+          # Keep CFI enabled and retain temporary swap as a safety margin.
           # only when enough disk space exists, leaving at least 4 GiB free for the build.
           if ! swapon --noheadings --show | grep -q .; then
             AVAILABLE_KB="$(df --output=avail -k "$RUNNER_TEMP" | awk 'NR == 2 {print $1}')"
