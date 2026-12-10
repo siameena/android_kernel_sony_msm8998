@@ -405,7 +405,7 @@ show_map_vma(struct seq_file *m, struct vm_area_struct *vma)
 			srcu_read_unlock(&susfs_srcu_open_redirect, srcu_idx);
 		}
 #endif // #ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
-if (susfs_is_hidden_map_vma(vma))
+		if (susfs_is_hidden_map_vma(vma))
 			return;
 		dev = inode->i_sb->s_dev;
 		ino = inode->i_ino;
