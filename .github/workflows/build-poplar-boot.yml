@@ -15,6 +15,7 @@ on:
       - mm/**
       - scripts/**
       - security/**
+      - KernelSU-Next
   workflow_dispatch:
 
 permissions:
