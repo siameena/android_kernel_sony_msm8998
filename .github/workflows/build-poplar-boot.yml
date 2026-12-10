@@ -114,7 +114,7 @@ jobs:
             KSU_SUSFS_SPOOF_UNAME \
             KSU_SUSFS_OPEN_REDIRECT \
             KSU_SUSFS_PRIORITY_UID_FILTER; do
-            grep -qx "CONFIG_\${feature}=y" "$OUT/.config"
+            grep -qx "CONFIG_${feature}=y" "$OUT/.config"
           done
           # SUS_MAP is adapted but intentionally remains disabled until device validation.
           grep -qx '# CONFIG_KSU_SUSFS_SUS_MAP is not set' "$OUT/.config"
