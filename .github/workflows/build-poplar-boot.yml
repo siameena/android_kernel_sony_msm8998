@@ -30,8 +30,8 @@ jobs:
         run: |
           set -euo pipefail
           git -C KernelSU-Next fetch --no-tags origin legacy-susfs-v2.4.0
-          git -C KernelSU-Next checkout --detach 04914df6e6642e286aafbea4ad6f7329b41065ab
-          test "$(git -C KernelSU-Next rev-parse HEAD)" = "04914df6e6642e286aafbea4ad6f7329b41065ab"
+          git -C KernelSU-Next checkout --detach d272c7c0c5a66494edd10d0cb772a5fb282cdb1e
+          test "$(git -C KernelSU-Next rev-parse HEAD)" = "d272c7c0c5a66494edd10d0cb772a5fb282cdb1e"
 
       - name: Install build dependencies
         run: |
