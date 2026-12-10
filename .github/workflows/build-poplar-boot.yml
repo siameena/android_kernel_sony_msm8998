@@ -40,7 +40,11 @@ jobs:
           echo "KernelSU-Next commit: $(git -C KernelSU-Next rev-parse HEAD)"
           git -C KernelSU-Next status --short
           test -s KernelSU-Next/kernel/supercall/supercall.c
-          grep -q 'SUSFS v2.4.0' KernelSU-Next/kernel/supercall/supercall.c
+          test -s KernelSU-Next/kernel/compat/susfs_legacy.c
+          grep -q 'Legacy SUSFS v2.4.0' KernelSU-Next/kernel/compat/susfs_legacy.c
+          grep -q 'ksu_susfs_handle_legacy_reboot' KernelSU-Next/kernel/supercall/supercall.c
+          grep -q 'compat/susfs_legacy.o' KernelSU-Next/kernel/Kbuild
+          grep -q 'ksu_susfs_legacy_post_fs_data' KernelSU-Next/kernel/compat/susfs_legacy.c
           test -s arch/arm64/configs/vendor/msm8998-perf_defconfig
           test -s arch/arm64/configs/sony/yoshino.config
           test -s arch/arm64/configs/sony/poplar.config
@@ -64,9 +68,10 @@ jobs:
           make O="$OUT" olddefconfig
 
           echo "===== Required configuration ====="
-          grep -E '^(CONFIG_(KSU|KSU_SUSFS|KPROBES|KPROBE_EVENTS|NFC_PN553_DEVICES|NFC_CARILLON)=|# CONFIG_KSU_MANUAL_HOOK)' "$OUT/.config" || true
+          grep -E '^(CONFIG_(KSU|KSU_SYSCALL_TABLE_HOOK|KSU_SUSFS|KPROBES|KPROBE_EVENTS|NFC_PN553_DEVICES|NFC_CARILLON)=|# CONFIG_KSU_MANUAL_HOOK)' "$OUT/.config" || true
 
           grep -qx 'CONFIG_KSU=y' "$OUT/.config"
+          grep -qx 'CONFIG_KSU_SYSCALL_TABLE_HOOK=y' "$OUT/.config"
           grep -qx 'CONFIG_KSU_SUSFS=y' "$OUT/.config"
           grep -qx 'CONFIG_KPROBES=y' "$OUT/.config"
           grep -qx 'CONFIG_KPROBE_EVENTS=y' "$OUT/.config"
