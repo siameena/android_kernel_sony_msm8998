@@ -38,17 +38,14 @@
 #include "sdcardfs/sdcardfs.h"
 #endif
 
-#ifdef SUSFS_KERNEL_READ_NEW
-static inline int susfs_kernel_read(struct file *fp, void *buf, size_t size, loff_t *pos)
+/*
+ * This msm8998 tree exposes the newer kernel_read(file, buf, size, pos)
+ * interface even though its base kernel version is 4.19.
+ */
+static inline ssize_t susfs_kernel_read(struct file *fp, void *buf, size_t size, loff_t *pos)
 {
 	return kernel_read(fp, buf, size, pos);
 }
-#else
-static inline int susfs_kernel_read(struct file *fp, void *buf, size_t size, loff_t *pos)
-{
-	return kernel_read(fp, *pos, buf, size);
-}
-#endif
 
 extern bool susfs_is_current_ksu_domain(void);
 extern void setup_selinux(const char *domain, struct cred *cred);
