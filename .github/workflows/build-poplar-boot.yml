@@ -213,11 +213,50 @@ jobs:
             headers_install INSTALL_HDR_PATH="$OUT/usr"
           test -s "$OUT/usr/include/linux/unistd.h"
 
+      - name: Prepare memory for full Clang LTO
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "===== Runner memory before swap ====="
+          free -h
+          grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo
+          echo "===== Runner disk ====="
+          df -h "$RUNNER_TEMP"
+
+          # Full Clang LTO can require substantial peak memory while lld links vmlinux.o.
+          # Keep the upstream full-LTO/CFI configuration unchanged. Add temporary swap
+          # only when enough disk space exists, leaving at least 4 GiB free for the build.
+          if ! swapon --noheadings --show | grep -q .; then
+            AVAILABLE_KB="$(df --output=avail -k "$RUNNER_TEMP" | awk 'NR == 2 {print $1}')"
+            RESERVE_KB=$((4 * 1024 * 1024))
+            MAX_SWAP_KB=$((6 * 1024 * 1024))
+            SWAP_KB=$((AVAILABLE_KB - RESERVE_KB))
+            if (( SWAP_KB > MAX_SWAP_KB )); then
+              SWAP_KB="$MAX_SWAP_KB"
+            fi
+            if (( SWAP_KB >= 2 * 1024 * 1024 )); then
+              SWAP_FILE="$RUNNER_TEMP/kernel-build.swap"
+              sudo fallocate -l "${SWAP_KB}K" "$SWAP_FILE"
+              sudo chmod 600 "$SWAP_FILE"
+              sudo mkswap "$SWAP_FILE"
+              sudo swapon "$SWAP_FILE"
+              echo "Enabled ${SWAP_KB} KiB temporary swap."
+            else
+              echo "::warning::Not enough free disk space to safely create temporary swap."
+            fi
+          else
+            echo "Runner already has swap configured."
+          fi
+
+          echo "===== Runner memory after swap ====="
+          free -h
+          grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo
+
       - name: Compile kernel image and device tree
         shell: bash
         run: |
           set -euo pipefail
-          make -j2 O="$GITHUB_WORKSPACE/out" \
+          make -j1 O="$GITHUB_WORKSPACE/out" \
             ARCH=arm64 \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
