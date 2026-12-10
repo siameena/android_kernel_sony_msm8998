@@ -45,6 +45,11 @@ jobs:
           grep -q 'ksu_susfs_handle_legacy_reboot' KernelSU-Next/kernel/supercall/supercall.c
           grep -q 'compat/susfs_legacy.o' KernelSU-Next/kernel/Kbuild
           grep -q 'ksu_susfs_legacy_post_fs_data' KernelSU-Next/kernel/compat/susfs_legacy.c
+          grep -q 'ksu_sth_reboot' KernelSU-Next/kernel/hook/syscall_table_hook.c
+          test -s fs/susfs.c
+          grep -q 'obj-$(CONFIG_KSU_SUSFS) += susfs.o' fs/Makefile
+          grep -q 'struct work_struct susfs_extra_works;' fs/susfs.c
+          grep -q 'INIT_WORK(&susfs_extra_works' fs/susfs.c
           test -s arch/arm64/configs/vendor/msm8998-perf_defconfig
           test -s arch/arm64/configs/sony/yoshino.config
           test -s arch/arm64/configs/sony/poplar.config
