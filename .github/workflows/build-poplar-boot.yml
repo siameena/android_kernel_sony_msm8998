@@ -1,0 +1,161 @@
+name: Build Poplar boot.img (KernelSU-Next + SUSFS 2.4.0)
+
+on:
+  push:
+    branches:
+      - lineage-24.0_ksu_susfs-v2.4.0
+    paths:
+      - .github/workflows/build-poplar-boot.yml
+      - arch/**
+      - block/**
+      - drivers/**
+      - fs/**
+      - include/**
+      - kernel/**
+      - mm/**
+      - scripts/**
+      - security/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poplar-boot-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-boot:
+    name: Build only boot.img for Xperia XZ1 Poplar
+    runs-on: ubuntu-22.04
+    timeout-minutes: 240
+
+    steps:
+      - name: Checkout kernel and pinned KernelSU-Next submodule
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison build-essential clang flex git lld llvm \
+            gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \
+            libelf-dev libssl-dev python3 rsync
+
+      - name: Verify selected source and configuration fragments
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Kernel commit: $(git rev-parse HEAD)"
+          echo "KernelSU-Next commit: $(git -C KernelSU-Next rev-parse HEAD)"
+          git -C KernelSU-Next status --short
+          test -s KernelSU-Next/kernel/supercall/supercall.c
+          grep -q 'SUSFS v2.4.0' KernelSU-Next/kernel/supercall/supercall.c
+          test -s arch/arm64/configs/vendor/msm8998-perf_defconfig
+          test -s arch/arm64/configs/sony/yoshino.config
+          test -s arch/arm64/configs/sony/poplar.config
+
+      - name: Configure the Poplar kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/out"
+          export ARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          export CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+          export LLVM=1
+
+          make O="$OUT" vendor/msm8998-perf_defconfig
+
+          scripts/kconfig/merge_config.sh -m -O "$OUT" "$OUT/.config" \
+            arch/arm64/configs/sony/yoshino.config \
+            arch/arm64/configs/sony/poplar.config
+
+          make O="$OUT" olddefconfig
+
+          echo "===== Required configuration ====="
+          grep -E '^(CONFIG_(KSU|KSU_SUSFS|KPROBES|KPROBE_EVENTS|NFC_PN553_DEVICES|NFC_CARILLON)=|# CONFIG_KSU_MANUAL_HOOK)' "$OUT/.config" || true
+
+          grep -qx 'CONFIG_KSU=y' "$OUT/.config"
+          grep -qx 'CONFIG_KSU_SUSFS=y' "$OUT/.config"
+          grep -qx 'CONFIG_KPROBES=y' "$OUT/.config"
+          grep -qx 'CONFIG_KPROBE_EVENTS=y' "$OUT/.config"
+          grep -qx 'CONFIG_NFC_PN553_DEVICES=m' "$OUT/.config"
+          grep -qx 'CONFIG_NFC_CARILLON=m' "$OUT/.config"
+
+      - name: Compile kernel image and device tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -j2 O="$GITHUB_WORKSPACE/out" \
+            ARCH=arm64 \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            LLVM=1 \
+            Image.gz-dtb
+
+          test -s out/arch/arm64/boot/Image.gz-dtb
+          ls -lh out/arch/arm64/boot/Image.gz-dtb
+
+      - name: Download the matching 2026-12-09 boot ramdisk
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 5 --retry-all-errors \
+            'https://github.com/h0353914-yoshino/lineageos-releases/releases/download/lineage-24.0-20261209/boot_noksu.img' \
+            --output boot_noksu.img
+          echo '430bf3be88f823821e3bebecb7395e30ff5846a1d61c9d91e27df4832cda1c22  boot_noksu.img' | sha256sum --check
+
+      - name: Repack only boot.img with the newly built kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          MKBOOTIMG_DIR="$RUNNER_TEMP/mkbootimg-tools"
+          git clone https://github.com/jbeich/platform_system_tools_mkbootimg.git "$MKBOOTIMG_DIR"
+          git -C "$MKBOOTIMG_DIR" checkout d2bb0af5ba6d3198a3e99529c97eda1be0b5a093
+
+          python3 "$MKBOOTIMG_DIR/unpack_bootimg.py" \
+            --boot_img boot_noksu.img \
+            --out "$RUNNER_TEMP/boot-unpacked" \
+            --format=mkbootimg --null > "$RUNNER_TEMP/mkbootimg-args.bin"
+
+          mapfile -d '' -t BOOT_ARGS < "$RUNNER_TEMP/mkbootimg-args.bin"
+          KERNEL_REPLACED=false
+          for ((i=0; i<${#BOOT_ARGS[@]}; i++)); do
+            if [[ "${BOOT_ARGS[$i]}" == "--kernel" ]]; then
+              BOOT_ARGS[$((i+1))]="$GITHUB_WORKSPACE/out/arch/arm64/boot/Image.gz-dtb"
+              KERNEL_REPLACED=true
+              break
+            fi
+          done
+          if [[ "$KERNEL_REPLACED" != true ]]; then
+            echo "::error::Could not locate the kernel parameter in the source boot image"
+            exit 1
+          fi
+
+          python3 "$MKBOOTIMG_DIR/mkbootimg.py" \
+            "${BOOT_ARGS[@]}" \
+            --output "$GITHUB_WORKSPACE/boot.img"
+
+          test -s boot.img
+          python3 "$MKBOOTIMG_DIR/unpack_bootimg.py" \
+            --boot_img boot.img \
+            --out "$RUNNER_TEMP/boot-verify" \
+            --format=info | tee "$RUNNER_TEMP/boot-info.txt"
+          grep -q 'boot magic: ANDROID!' "$RUNNER_TEMP/boot-info.txt"
+          cmp out/arch/arm64/boot/Image.gz-dtb "$RUNNER_TEMP/boot-verify/kernel"
+          sha256sum boot.img | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -lh boot.img
+
+      - name: Upload boot.img only
+        uses: actions/upload-artifact@v4
+        with:
+          name: poplar-boot-img
+          path: boot.img
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
