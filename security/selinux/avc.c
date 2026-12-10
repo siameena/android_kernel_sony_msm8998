@@ -197,7 +197,8 @@ static void avc_dump_query(struct audit_buffer *ab, struct selinux_state *state,
 
 #ifdef CONFIG_KSU_SUSFS
 	if (static_branch_likely(&susfs_is_avc_log_spoofing_enabled)) {
-		if (unlikely(tsid == susfs_ksu_sid)) {
+		if (unlikely(susfs_ksu_sid && susfs_priv_app_sid &&
+			     tsid == susfs_ksu_sid)) {
 			if (rc)
 				audit_log_format(ab, " tsid=%d", susfs_priv_app_sid);
 			else {
