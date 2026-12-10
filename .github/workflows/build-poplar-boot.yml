@@ -54,12 +54,18 @@ jobs:
           test -s KernelSU-Next/kernel/compat/susfs_legacy.h
           grep -q 'compat/susfs_legacy.h' KernelSU-Next/kernel/supercall/dispatch.c
           grep -q 'compat/susfs_legacy.h' KernelSU-Next/kernel/supercall/supercall.c
-          grep -q 'compat/susfs_legacy.h' KernelSU-Next/kernel/hook/setuid_hook.c
           grep -q 'static inline void ksu_susfs_legacy_post_fs_data(void) {}' KernelSU-Next/kernel/compat/susfs_legacy.h
           grep -q 'ksu_susfs_legacy_post_fs_data();' KernelSU-Next/kernel/supercall/dispatch.c
-          grep -q 'ksu_susfs_legacy_setresuid(new_uid);' KernelSU-Next/kernel/hook/setuid_hook.c
+          grep -q 'hook/setuid_hook.h' KernelSU-Next/kernel/hook/syscall_table_hook.c
+          grep -q 'static long ksu_sth_setresuid' KernelSU-Next/kernel/hook/syscall_table_hook.c
+          grep -q 'ksu_handle_setresuid(current_uid().val, ruid);' KernelSU-Next/kernel/hook/syscall_table_hook.c
+          grep -q '{ __NR_setresuid, ksu_sth_setresuid }' KernelSU-Next/kernel/hook/syscall_table_hook.c
+          grep -q 'return ksu_sth_call_orig(__NR_setresuid, regs);' KernelSU-Next/kernel/hook/syscall_table_hook.c
+          ! grep -q 'ksu_susfs_legacy_setresuid(new_uid);' KernelSU-Next/kernel/hook/setuid_hook.c
           grep -q 'void ksu_susfs_legacy_setresuid(unsigned int new_uid);' include/linux/susfs.h
-          grep -Fq '#if defined(CONFIG_KSU_SYSCALL_TABLE_HOOK) && defined(CONFIG_KSU_SUSFS)' kernel/sys.c
+          grep -Fq '#ifdef CONFIG_KSU_SUSFS' kernel/sys.c
+          grep -q 'ksu_susfs_legacy_setresuid(current_uid().val)' kernel/sys.c
+          grep -q 'void ksu_susfs_legacy_setresuid(unsigned int new_uid);' include/linux/susfs.h
           grep -q 'ksu_susfs_legacy_setresuid(current_uid().val)' kernel/sys.c
           ! grep -q 'ksu_susfs_handle_legacy_reboot' KernelSU-Next/kernel/supercall/internal.h
           grep -q 'ksu_susfs_handle_legacy_reboot' KernelSU-Next/kernel/supercall/supercall.c
@@ -98,7 +104,6 @@ jobs:
           grep -q 'is_isolated_process(new_uid)' KernelSU-Next/kernel/compat/susfs_legacy.c
           grep -q 'susfs_clear_current_proc_umounted' KernelSU-Next/kernel/compat/susfs_legacy.c
           grep -q 'ksu_susfs_legacy_post_fs_data();' KernelSU-Next/kernel/supercall/dispatch.c
-          grep -q 'ksu_susfs_legacy_setresuid(new_uid);' KernelSU-Next/kernel/hook/setuid_hook.c
           grep -q 'susfs_is_inode_sus_path' fs/readdir.c
           grep -q 'susfs_open_redirect_spoof_do_sys_openat' fs/namei.c
           grep -q 'susfs_open_redirect_spoof_do_proc_readlink' fs/proc/base.c
