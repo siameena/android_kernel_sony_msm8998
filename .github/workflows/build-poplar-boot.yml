@@ -55,6 +55,22 @@ jobs:
           grep -q 'obj-$(CONFIG_KSU_SUSFS) += susfs.o' fs/Makefile
           grep -q 'struct work_struct susfs_extra_works;' fs/susfs.c
           grep -q 'INIT_WORK(&susfs_extra_works' fs/susfs.c
+          grep -q 'policy/allowlist.h' KernelSU-Next/kernel/compat/susfs_legacy.c
+          grep -q 'ksu_uid_should_umount(new_uid)' KernelSU-Next/kernel/compat/susfs_legacy.c
+          grep -q 'is_isolated_process(new_uid)' KernelSU-Next/kernel/compat/susfs_legacy.c
+          grep -q 'susfs_clear_current_proc_umounted' KernelSU-Next/kernel/compat/susfs_legacy.c
+          grep -q 'ksu_susfs_legacy_post_fs_data();' KernelSU-Next/kernel/supercall/dispatch.c
+          grep -q 'ksu_susfs_legacy_setresuid(new_uid);' KernelSU-Next/kernel/hook/setuid_hook.c
+          grep -q 'susfs_is_inode_sus_path' fs/readdir.c
+          grep -q 'susfs_open_redirect_spoof_do_sys_openat' fs/namei.c
+          grep -q 'susfs_open_redirect_spoof_do_proc_readlink' fs/proc/base.c
+          grep -q 'susfs_sus_kstat_spoof_generic_fillattr' fs/stat.c
+          grep -q 'susfs_sus_kstat_spoof_vfs_statfs' fs/statfs.c
+          grep -q 'susfs_is_current_proc_umounted' fs/namespace.c
+          grep -q 'susfs_spoof_uname(&tmp)' kernel/sys.c
+          grep -q 'susfs_spoof_cmdline_or_bootconfig(m)' fs/proc/cmdline.c
+          grep -q 'susfs_is_priority_uid_filtered' kernel/sys.c
+          grep -q 'susfs_is_avc_log_spoofing_enabled' security/selinux/avc.c
           grep -q 'CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS' kernel/kallsyms.c
           grep -q 'strstr(iter->name, "ksu_")' kernel/kallsyms.c
           grep -q 'CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y' arch/arm64/configs/sony/yoshino.config
@@ -88,6 +104,18 @@ jobs:
           grep -qx 'CONFIG_KSU=y' "$OUT/.config"
           grep -qx 'CONFIG_KSU_SYSCALL_TABLE_HOOK=y' "$OUT/.config"
           grep -qx 'CONFIG_KSU_SUSFS=y' "$OUT/.config"
+          for feature in \
+            KSU_SUSFS_ENABLE_LOG \
+            KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS \
+            KSU_SUSFS_SUS_PATH \
+            KSU_SUSFS_SUS_MOUNT \
+            KSU_SUSFS_SUS_KSTAT \
+            KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG \
+            KSU_SUSFS_SPOOF_UNAME \
+            KSU_SUSFS_OPEN_REDIRECT \
+            KSU_SUSFS_PRIORITY_UID_FILTER; do
+            grep -qx "CONFIG_\${feature}=y" "$OUT/.config"
+          done
           # SUS_MAP is adapted but intentionally remains disabled until device validation.
           grep -qx '# CONFIG_KSU_SUSFS_SUS_MAP is not set' "$OUT/.config"
           grep -qx 'CONFIG_KPROBES=y' "$OUT/.config"
