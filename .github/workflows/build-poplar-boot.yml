@@ -71,6 +71,8 @@ jobs:
           test "$(grep -c 'kernelsu-objs += infra/symbol_resolver.o' KernelSU-Next/kernel/Kbuild)" -eq 1
           grep -q 'KSU_IOCTL_CHECK_FASTBOOTD' KernelSU-Next/uapi/supercall.h
           grep -q '#define KERNEL_SU_UAPI_VERSION 6' KernelSU-Next/uapi/supercall.h
+          test "$(grep -c -E '^(#define|static const __u32) KSU_IOCTL_' KernelSU-Next/uapi/supercall.h)" -eq 28
+          test "$(grep -c '\.cmd = KSU_IOCTL_' KernelSU-Next/kernel/supercall/dispatch.c)" -eq 28
           grep -q 'struct ksu_check_fastbootd_cmd' KernelSU-Next/uapi/supercall.h
           grep -q 'KSU_IOCTL_CHECK_FASTBOOTD' KernelSU-Next/kernel/supercall/dispatch.c
           grep -q '.handler = do_check_fastbootd' KernelSU-Next/kernel/supercall/dispatch.c
