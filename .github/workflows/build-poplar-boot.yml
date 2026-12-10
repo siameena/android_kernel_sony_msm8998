@@ -30,8 +30,8 @@ jobs:
         run: |
           set -euo pipefail
           git -C KernelSU-Next fetch --no-tags origin legacy-susfs-v2.4.0
-          git -C KernelSU-Next checkout --detach eb81fb5f2255671c30e17dfd5ef8d91b27743271
-          test "$(git -C KernelSU-Next rev-parse HEAD)" = "eb81fb5f2255671c30e17dfd5ef8d91b27743271"
+          git -C KernelSU-Next checkout --detach 4a4ff912aec353cca81f188e056216ef0a77b541
+          test "$(git -C KernelSU-Next rev-parse HEAD)" = "4a4ff912aec353cca81f188e056216ef0a77b541"
 
       - name: Install build dependencies
         run: |
@@ -67,6 +67,10 @@ jobs:
           grep -q 'KSU_IOCTL_LOOKUP_SYMBOLS' KernelSU-Next/kernel/supercall/dispatch.c
           grep -q '.handler = do_lookup_symbols' KernelSU-Next/kernel/supercall/dispatch.c
           grep -q 'ksu_lookup_kernel_symbols' KernelSU-Next/kernel/infra/symbol_resolver.c
+          grep -q 'ksu_init_symbol_resolver();' KernelSU-Next/kernel/core/init.c
+          test "$(grep -c 'kernelsu-objs += infra/symbol_resolver.o' KernelSU-Next/kernel/Kbuild)" -eq 1
+          grep -q 'KSU_IOCTL_CHECK_FASTBOOTD' KernelSU-Next/uapi/supercall.h
+          grep -q '#define KERNEL_SU_UAPI_VERSION 6' KernelSU-Next/uapi/supercall.h
           grep -q 'struct ksu_check_fastbootd_cmd' KernelSU-Next/uapi/supercall.h
           grep -q 'KSU_IOCTL_CHECK_FASTBOOTD' KernelSU-Next/kernel/supercall/dispatch.c
           grep -q '.handler = do_check_fastbootd' KernelSU-Next/kernel/supercall/dispatch.c
