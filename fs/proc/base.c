@@ -2252,8 +2252,17 @@ static int map_files_d_revalidate(struct dentry *dentry, unsigned int flags)
 	if (!dname_to_vma_addr(dentry, &vm_start, &vm_end)) {
 		status = mmap_read_lock_killable(mm);
 		if (!status) {
-			exact_vma_exists = !!find_exact_vma(mm, vm_start,
-							    vm_end);
+			{
+				struct vm_area_struct *vma;
+
+				vma = find_exact_vma(mm, vm_start, vm_end);
+				exact_vma_exists = !!vma;
+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
+				if (vma && vma->vm_file &&
+				    SUSFS_IS_INODE_SUS_MAP(file_inode(vma->vm_file)))
+					exact_vma_exists = false;
+#endif
+			}
 			mmap_read_unlock(mm);
 		}
 	}
@@ -2308,10 +2317,17 @@ static int map_files_get_link(struct dentry *dentry, struct path *path)
 	rc = -ENOENT;
 	vma = find_exact_vma(mm, vm_start, vm_end);
 	if (vma && vma->vm_file) {
+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
+		if (SUSFS_IS_INODE_SUS_MAP(file_inode(vma->vm_file)))
+			goto out_unlock;
+#endif
 		*path = vma->vm_file->f_path;
 		path_get(path);
 		rc = 0;
 	}
+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
+out_unlock:
+#endif
 	mmap_read_unlock(mm);
 
 out_mmput:
@@ -2409,6 +2425,12 @@ static struct dentry *proc_map_files_lookup(struct inode *dir,
 	vma = find_exact_vma(mm, vm_start, vm_end);
 	if (!vma)
 		goto out_no_vma;
+
+#ifdef CONFIG_KSU_SUSFS_SUS_MAP
+	if (vma->vm_file &&
+	    SUSFS_IS_INODE_SUS_MAP(file_inode(vma->vm_file)))
+		goto out_no_vma;
+#endif
 
 	if (vma->vm_file)
 		result = proc_map_files_instantiate(dentry, task,
