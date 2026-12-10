@@ -1,21 +1,6 @@
 name: Build Poplar boot.img (KernelSU-Next + SUSFS 2.4.0)
 
 on:
-  push:
-    branches:
-      - lineage-24.0_ksu_susfs-v2.4.0
-    paths:
-      - .github/workflows/build-poplar-boot.yml
-      - arch/**
-      - block/**
-      - drivers/**
-      - fs/**
-      - include/**
-      - kernel/**
-      - mm/**
-      - scripts/**
-      - security/**
-      - KernelSU-Next
   workflow_dispatch:
 
 permissions:
